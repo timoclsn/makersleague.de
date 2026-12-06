@@ -28,12 +28,47 @@ export const wait = (ms: number) =>
 export const cn = cx;
 
 /**
- * Shuffle an array in place.
- * @param array - The array to shuffle.
- * @returns The same array in random order.
+ * Shuffle a copy of an array in an order that only changes once a day.
+ *
+ * Pages are regenerated (ISR) every hour. Vercel only bills an ISR write when
+ * the regenerated page differs from the cached one, so a truly random order
+ * makes every regeneration a paid write. A daily order keeps the variety but
+ * lets unchanged pages regenerate for free.
+ *
+ * @param array - The array to shuffle (not modified).
+ * @param key - Extra seed so different sections/pages get different orders.
+ * @param date - Day that picks the order (defaults to today, UTC).
+ * @returns A new array in a pseudo-random order that is stable for the day.
  */
-export const shuffle = <T>(array: Array<T>) =>
-  array.sort(() => Math.random() - 0.5);
+export const dailyShuffle = <T>(
+  array: ReadonlyArray<T>,
+  key: string,
+  date: Date = new Date(),
+): Array<T> => {
+  const random = seededRandom(`${date.toISOString().slice(0, 10)}:${key}`);
+  const result = [...array];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
+/** Deterministic PRNG (mulberry32) seeded from a string hash (FNV-1a). */
+const seededRandom = (seed: string) => {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619);
+  }
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
 
 /**
  * Checks if a given date is today's birthday (comparing only month and day)
