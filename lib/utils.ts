@@ -42,7 +42,7 @@ export const cn = cx;
  */
 export const dailyShuffle = <T>(
   array: ReadonlyArray<T>,
-  key = "",
+  key: string,
   date: Date = new Date(),
 ): Array<T> => {
   const random = seededRandom(`${date.toISOString().slice(0, 10)}:${key}`);
@@ -76,10 +76,7 @@ const seededRandom = (seed: string) => {
  * @param today - Optional reference date (defaults to current date)
  * @returns boolean indicating if it's the birthday
  */
-export const isBirthday = (
-  birthDate: Date,
-  today: Date = new Date(),
-): boolean => {
+export const isBirthday = (birthDate: Date, today: Date = new Date()): boolean => {
   return (
     today.getDate() === birthDate.getDate() &&
     today.getMonth() === birthDate.getMonth()
