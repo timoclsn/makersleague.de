@@ -3,6 +3,7 @@ import trim from "lodash/trim";
 import z from "zod";
 import { getCacheValue, setCacheValue } from "./cache";
 import { customField, getActiveMembers } from "./easyverein";
+import { dailyShuffle } from "./utils";
 
 const { NODE_ENV } = process.env;
 
@@ -179,10 +180,10 @@ export const getRandomOtherMembers = async (
   count: number = 5,
 ) => {
   const allMembers = await getWebsiteMembers();
-  return allMembers
-    .filter((allMember) => allMember.slug !== member.slug)
-    .sort(() => Math.random() - 0.5)
-    .slice(0, count);
+  const otherMembers = allMembers.filter(
+    (allMember) => allMember.slug !== member.slug,
+  );
+  return dailyShuffle(otherMembers, member.slug).slice(0, count);
 };
 
 export const getMembersCount = async () => {
