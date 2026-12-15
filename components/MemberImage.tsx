@@ -14,9 +14,7 @@ interface Props {
 }
 
 export const MemberImage = ({ member, size, className }: Props) => {
-  const {
-    props: { srcSet: _srcSet, ...props },
-  } = getImageProps({
+  const { props } = getImageProps({
     src: `${getBaseUrl()}/api/get-easyverein-image?url=${encodeURIComponent(
       member.profilePicture,
     )}`,
@@ -32,6 +30,7 @@ export const MemberImage = ({ member, size, className }: Props) => {
     <img
       {...props}
       alt={member.name}
+      srcSet={undefined}
       width={size}
       height={size}
       className={className}
