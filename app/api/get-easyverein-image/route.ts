@@ -10,8 +10,9 @@ const MAX_WIDTH = 640;
 const QUALITY = 100;
 
 // Profile picture URLs change when a member uploads a new picture, so a long
-// CDN cache is safe. 31 days matches the old images.minimumCacheTTL.
+// cache is safe. 31 days matches the old images.minimumCacheTTL.
 const CACHE_SECONDS = 2678400;
+const STALE_SECONDS = 86400;
 
 const parseUrl = (value: string | null) => {
   if (!value) return null;
@@ -32,7 +33,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const url = parseUrl(searchParams.get("url"));
 
-  if (!url || !isProfilePictureUrl(url)) {
+  // Extra parameters would only bypass the CDN cache and rerun the conversion
+  if (!url || !isProfilePictureUrl(url) || searchParams.size !== 1) {
     return new Response(null, {
       status: 400,
     });
@@ -73,7 +75,7 @@ export async function GET(request: Request) {
   return new Response(new Uint8Array(webp), {
     headers: {
       "Content-Type": "image/webp",
-      "Cache-Control": `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=${CACHE_SECONDS}`,
+      "Cache-Control": `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=${STALE_SECONDS}`,
     },
   });
 }
