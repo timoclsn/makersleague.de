@@ -15,17 +15,9 @@ const nextConfig: NextConfig = {
   images: {
     minimumCacheTTL: 2678400,
     formats: ["image/webp"],
-    // Next.js 16 only allows quality 75 by default; MemberImage uses 100
-    qualities: [75, 100],
+    // Member photos skip next/image (see components/MemberImage.tsx), so the
+    // optimizer no longer needs to fetch from makersleague.de itself
     remotePatterns: [
-      {
-        hostname: "localhost",
-        port: "3000",
-      },
-      {
-        protocol: "https",
-        hostname: "makersleague.de",
-      },
       {
         protocol: "https",
         hostname: "st27fwzq2l.ufs.sh",

@@ -1,11 +1,4 @@
 import { WebsiteMember } from "lib/members";
-import { getBaseUrl, isProductionDeployment } from "lib/utils";
-import { getImageProps } from "next/image";
-
-// easyVerein stores profile pictures at 300x300 px, so every larger
-// transformation returns the same pixels. Requesting one fixed size keeps it at
-// one image optimization transformation per member instead of four.
-const SOURCE_SIZE = 300;
 
 interface Props {
   member: WebsiteMember;
@@ -13,27 +6,20 @@ interface Props {
   className?: string;
 }
 
-export const MemberImage = ({ member, size, className }: Props) => {
-  const { props } = getImageProps({
-    src: `${getBaseUrl()}/api/get-easyverein-image?url=${encodeURIComponent(
+export const MemberImage = ({ member, size, className }: Props) => (
+  // The image proxy already returns a small WebP that the CDN caches. Every
+  // next/image view would be a paid Image Optimization cache read on Vercel.
+  // eslint-disable-next-line @next/next/no-img-element -- see above
+  <img
+    src={`/api/get-easyverein-image?url=${encodeURIComponent(
       member.profilePicture,
-    )}`,
-    alt: member.name,
-    width: SOURCE_SIZE,
-    height: SOURCE_SIZE,
-    unoptimized: !isProductionDeployment,
-    quality: 100,
-  });
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- next/image would add a srcset with more sizes of the same 300 px source
-    <img
-      {...props}
-      alt={member.name}
-      srcSet={undefined}
-      width={size}
-      height={size}
-      className={className}
-    />
-  );
-};
+    )}`}
+    alt={member.name}
+    width={size}
+    height={size}
+    loading="lazy"
+    decoding="async"
+    style={{ color: "transparent" }}
+    className={className}
+  />
+);
