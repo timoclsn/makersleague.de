@@ -1,4 +1,17 @@
 import { fetchWithToken } from "lib/easyverein";
+import sharp from "sharp";
+
+// easyVerein stores profile pictures at 300x300 px PNG (~120 KB). Converting
+// them here once per CDN cache entry replaces Vercel Image Optimization, whose
+// cache reads (one per image view) count against the team's monthly quota.
+// The settings match what next/image produced (WebP, quality 100), so the
+// pixels stay the same.
+const MAX_WIDTH = 640;
+const QUALITY = 100;
+
+// Profile picture URLs change when a member uploads a new picture, so a long
+// CDN cache is safe. 31 days matches the old images.minimumCacheTTL.
+const CACHE_SECONDS = 2678400;
 
 const parseUrl = (value: string | null) => {
   if (!value) return null;
@@ -43,10 +56,24 @@ export async function GET(request: Request) {
     });
   }
 
-  return new Response(response.body, {
+  let webp: Buffer;
+  try {
+    webp = await sharp(Buffer.from(await response.arrayBuffer()))
+      .rotate()
+      .resize({ width: MAX_WIDTH, withoutEnlargement: true })
+      .webp({ quality: QUALITY })
+      .toBuffer();
+  } catch (error) {
+    console.error("Failed to convert easyVerein image:", error);
+    return new Response(null, {
+      status: 502,
+    });
+  }
+
+  return new Response(new Uint8Array(webp), {
     headers: {
-      "Content-Type": contentType,
-      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      "Content-Type": "image/webp",
+      "Cache-Control": `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=${CACHE_SECONDS}`,
     },
   });
 }
